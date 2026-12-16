@@ -171,3 +171,5 @@ select{-webkit-appearance:none;appearance:none;background-image:url("data:image/
 
 /* Syllabus switch: stacks above the scope on narrow screens. */
 @media(max-width:760px){.scope-group{display:block}.segmented.topic{margin-bottom:8px}}
+/* Aguas del mundo: option to leave out the rivers that the Iberian syllabus already covers. */
+#setup .iberian-option{margin:10px 0 0}#setup .iberian-option[hidden]{display:none}

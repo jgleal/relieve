@@ -1,5 +1,5 @@
-import {ITEMS} from './data.js?v=20261216b';
-import {WORLD_H,checkAnswer,shuffle,mapPosition,hit,layoutAnchors,closestAnchor,featureType,anchorChoices,closestZonePoint,missKm,toLonLat,toMap,geometry,hintPattern} from './core.js?v=20261216b';
+import {ITEMS} from './data.js?v=20261216c';
+import {WORLD_H,checkAnswer,shuffle,mapPosition,hit,layoutAnchors,closestAnchor,featureType,anchorChoices,closestZonePoint,missKm,toLonLat,toMap,geometry,hintPattern} from './core.js?v=20261216c';
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 // Small line icons shared by panel buttons.
 const ICON={zoom:'<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.8-4.8M8 10.5h5M10.5 8v5"/></svg>',eye:'<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>',home:'<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11 12 4l8 7M6 9.5V20h12V9.5M10 20v-5h4v5"/></svg>',print:'<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z"/></svg>',bulb:'<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3Z"/></svg>',exit:'<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9"/></svg>'};
@@ -10,6 +10,10 @@ const KICKERS={relieve:{world:'PLANISFERIO FÍSICO',iberia:'RELIEVE PENINSULAR'}
 // Words that change with the syllabus: 'tipo de relieve' in relief, 'tipo de lugar' in waters.
 const kindWords=t=>topic==='aguas'?t.replace(/tipo de relieve/g,'tipo de lugar'):t;
 const isRiver=i=>!!i?.paths;
+// World waters repeat some Iberian rivers (Duero, Tajo...), which have their own syllabus: they can be left out.
+const IBERIAN_NAMES=new Set(ITEMS.filter(i=>i.topic==='aguas'&&i.scope==='iberia').map(i=>i.name));
+const isIberianRepeat=i=>i.topic==='aguas'&&i.scope==='world'&&IBERIAN_NAMES.has(i.name);
+let includeIberian=true;try{includeIberian=localStorage.getItem('relieve-iberian-rivers')!=='0';}catch{}
 // The third base: the worksheet map, or for Iberian rivers (no worksheet map) a blank map.
 const thirdBase=()=>topic==='aguas'&&scope==='iberia'?'mudo':'original';
 const hasCorrection=()=>!(topic==='aguas'&&scope==='iberia');
@@ -20,13 +24,15 @@ const descriptions={write:['¿Cuántos recuerdas?','Identifica el punto señalad
 // Review repeats each place in the kind of game where it was missed: on the map or writing.
 function qmode(i=current()){return mode==='review'?(saved[i?.id]?.game==='map'?'point':'write'):mode;}
 function pool(){return ITEMS.filter(i=>i.scope===scope&&i.topic===topic);}
-function filtered(){return pool().filter(i=>($('#group').value==='all'||i.group===$('#group').value)&&($('#category').value==='all'||i.category===$('#category').value)&&(mode!=='review'||saved[i.id]?.last===false));}
+function selection(){return pool().filter(i=>($('#group').value==='all'||i.group===$('#group').value)&&($('#category').value==='all'||i.category===$('#category').value)&&(includeIberian||!isIberianRepeat(i)));}
+function filtered(){return selection().filter(i=>mode!=='review'||saved[i.id]?.last===false);}
 function updateStats(){const all=ITEMS.filter(i=>i.topic===topic),n=all.filter(i=>saved[i.id]?.last===true).length;$('#mastered').innerHTML=`${n} <small>/ ${all.length}</small>`;$('#overall-bar').style.width=`${n/all.length*100}%`;}
 function persist(item,ok,game=qmode(item)){const old=saved[item.id]||{};saved[item.id]={attempts:(Number(old.attempts)||0)+1,correct:(Number(old.correct)||0)+(ok?1:0),last:ok,game:game==='drag'||game==='point'?'map':'write'};try{localStorage.setItem('relieve-progress-v1',JSON.stringify(saved));}catch{$('.local-badge').textContent='Progreso solo durante esta visita';}updateStats();}
 function updateFilters(){
  const groups=[...new Set(pool().map(i=>i.group))];
  $('#group').innerHTML=`<option value="all">${scope==='world'?'Todo el mundo':'Toda la Península'}</option>`+(groups.length>1?groups.map(v=>`<option>${esc(v)}</option>`).join(''):'');
  $('label[for="group"]').textContent=topic==='aguas'&&scope==='iberia'?'Vertiente':'Zona';
+ $('.iberian-option').hidden=!pool().some(isIberianRepeat);$('#iberian-rivers').checked=includeIberian;
  $('label[for="category"]').textContent=topic==='aguas'?'Tipo de lugar':'Tipo de relieve';
  $('#category').innerHTML='<option value="all">Todos los tipos</option>'+[...new Set(pool().map(i=>i.category))].map(v=>`<option>${v}</option>`).join('');
  // Scope buttons show the titles and counts of the current syllabus.
@@ -307,7 +313,7 @@ $$('[data-scope]').forEach(b=>b.onclick=()=>{scope=b.dataset.scope;updateBases()
 function setTopic(t){topic=t;try{localStorage.setItem('relieve-topic',t);}catch{}$$('[data-topic]').forEach(x=>{x.classList.toggle('active',x.dataset.topic===t);x.setAttribute('aria-pressed',x.dataset.topic===t);});updateBases();updateFilters();updateStats();back();setMap();}
 $$('[data-topic]').forEach(b=>b.onclick=()=>setTopic(b.dataset.topic));$$('[data-mode]').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));// Switching base keeps the place and zoom being looked at, not just the whole map.
 $('#base').onchange=()=>{const z=dims[0]/view[2],c=toLonLat([view[0]+view[2]/2,view[1]+view[3]/2],scope,base);base=$('#base').value;baseChosen=true;if(base!=='original'&&showCorrection){showCorrection=false;const c=$('#show-correction');if(c)c.checked=false;}setMap();
- if(z>1.05){const p=toMap(c[0],c[1],scope,base),w=dims[0]/Math.min(z,maxZoom()),h=w*dims[1]/dims[0];view=[p[0]-w/2,p[1]-h/2,w,h];clampView();}};$('#group').onchange=updateSetup;$('#category').onchange=updateSetup;$('#start').onclick=start;
+ if(z>1.05){const p=toMap(c[0],c[1],scope,base),w=dims[0]/Math.min(z,maxZoom()),h=w*dims[1]/dims[0];view=[p[0]-w/2,p[1]-h/2,w,h];clampView();}};$('#group').onchange=updateSetup;$('#category').onchange=updateSetup;$('#iberian-rivers').onchange=e=>{includeIberian=e.target.checked;try{localStorage.setItem('relieve-iberian-rivers',includeIberian?'1':'0');}catch{}updateSetup();};$('#start').onclick=start;
 $('#zoom-in').onclick=()=>zoom(.7);$('#zoom-out').onclick=()=>zoom(1/.7);$('#zoom-reset').onclick=resetView;
 const svg=$('#map');svg.addEventListener('pointerleave',()=>{if($('#anchor-tip'))$('#anchor-tip').hidden=true;});svg.addEventListener('wheel',e=>{e.preventDefault();const d=e.deltaMode===1?e.deltaY*33:e.deltaY;zoom(Math.min(1.4,Math.max(1/1.4,Math.exp(d*(e.ctrlKey?.01:.0015)))),mapPoint(e));},{passive:false});
 let suppressClick=false,tap=null;
@@ -360,7 +366,7 @@ svg.addEventListener('keydown',e=>{if(!session||!(mode==='drag'||qmode()==='poin
 // Printable worksheet on the original map: numbered points, lines to answer, optional name bank and key.
 function printSheet(){
  const n=$('#print-count').value,withNames=$('#print-names').checked,withKey=$('#print-key').checked;
- const list=shuffle(pool().filter(i=>($('#group').value==='all'||i.group===$('#group').value)&&($('#category').value==='all'||i.category===$('#category').value)));
+ const list=shuffle(selection());
  const items=n==='all'?list:list.slice(0,Number(n));
  // The worksheet map, or the blank map for Iberian rivers, with the rivers drawn on it.
  const pb=thirdBase(),d=pb==='mudo'?[1000,885]:scope==='world'?[1200,855]:[1000,712.4],k=Math.min(1000/d[0],620/d[1]);

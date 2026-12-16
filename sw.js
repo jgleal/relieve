@@ -2,7 +2,7 @@
 // opens at its latest version; without one it opens from this device. Versioned files (?v=)
 // never change, so they are served from the cache. VERSION must match the ?v= of index.html
 // (a test checks it): a new version precaches the new shell and drops the old one.
-const VERSION='20261216b';
+const VERSION='20261216c';
 const SHELL=`relieve-shell-${VERSION}`;
 // Detail tiles (~25 MB) do not change between app versions: their own cache survives updates.
 // Bump it only if the tiles are regenerated.
