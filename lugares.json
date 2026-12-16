@@ -1,94 +1,199 @@
 {
- "_nota": "Lista de lugares. Cada uno es su nombre o, si hace falta afinar algo, un objeto con \"nombre\" y los campos del README (apartado Generar los lugares). npm run lugares genera places.js.",
- "mundo": {
-  "Asia": [
-   "Cordillera del Himalaya",
-   "Everest",
-   "Meseta del Tíbet",
-   {"nombre": "Meseta de Irán", "contorno": [[45, 35], [48, 38], [56, 37], [63, 35], [67, 32], [61, 28], [56, 27], [49, 30]]},
-   "Gran Meseta de Siberia Central",
-   "Gran Llanura de Siberia Occidental",
-   {"nombre": "Península de Indochina", "natural_earth": ["INDOCHINA PENINSULA"]},
-   "Península de Corea",
-   "Mar Caspio",
-   {"nombre": "Mar Muerto", "wikidata": "Q23883", "natural_earth": ["lake:Dead Sea"]}
-  ],
-  "América": [
-   "Montañas Rocosas",
-   "Montes Apalaches",
-   "Cordillera de los Andes",
-   "Escudo Canadiense",
-   "Aconcagua",
-   {"nombre": "Macizo de las Guayanas", "alias_extra": ["macizo guayanes"], "natural_earth": ["GUIANA HIGHLANDS", "GUIANA SHIELD"]},
-   {"nombre": "Meseta Brasileña", "alias_extra": ["meseta de brasil"]},
-   {"nombre": "Cuenca del Amazonas", "alias_extra": ["cuenca amazonica"]},
-   "Península de Alaska",
-   {"nombre": "Península del Labrador", "contorno": [[-79.6, 62.6], [-72, 62.4], [-64.5, 60.4], [-60, 55.5], [-55.6, 52.6], [-57.2, 51.4], [-60, 50.2], [-66.5, 49.9], [-69, 48.2], [-71.2, 46.8], [-74, 47.5], [-79.5, 49.5], [-79.6, 55]]},
-   {"nombre": "Península de Florida", "natural_earth": ["FLORIDA"]},
-   {"nombre": "Península de California", "alias_extra": ["baja california"]},
-   {"nombre": "Tierra de Fuego", "alias_extra": ["tierra del fuego"]},
-   "Cabo de Hornos",
-   "Desierto de Atacama"
-  ],
-  "África": [
-   {"nombre": "Montes Atlas", "natural_earth": ["ATLAS MOUNTAINS", "HAUT ATLAS", "Moyen Atlas", "Anti Atlas", "ATLAS SAHARIEN", "Atlas Tellien"]},
-   "Montes Drakensberg",
-   {"nombre": "Meseta del Lago Victoria", "alias_extra": ["meseta del victoria", "lago victoria"], "contorno": [[29, 2], [32, 4], [35, 2], [36, -2], [34, -5], [30, -4], [29, -1]]},
-   {"nombre": "Macizo Etiópico", "alias_extra": ["macizo etiope"]},
-   {"nombre": "Macizo de Ahaggar", "alias_extra": ["hoggar"], "natural_earth": ["AHAGGAR MTS."]},
-   {"nombre": "Kilimanjaro", "tipo": "Picos"},
-   {"nombre": "Cuenca del Chad", "contorno": [[10, 15], [14, 20], [21, 21], [24, 16], [22, 11], [16, 8], [12, 10]]},
-   {"nombre": "Rift Valley", "alias_extra": ["valle del rift", "rift", "gran valle del rift"], "natural_earth": ["GREAT RIFT VALLEY"]},
-   "Cabo de Buena Esperanza",
-   "Cabo Verde"
-  ],
-  "Europa": [
-   "Montes Urales",
-   {"nombre": "Macizo Central Francés", "alias_extra": ["macizo central"]},
-   {"nombre": "Montes Escandinavos", "alias_extra": ["alpes escandinavos"]},
-   "Alpes",
-   "Pirineos",
-   {"nombre": "Cárpatos", "natural_earth": ["CARPATHIAN MOUNTAINS", "Transylvanian Alps"]},
-   "Cáucaso",
-   {"nombre": "Mont Blanc", "alias_extra": ["monte blanco"]},
-   "Aneto",
-   "Elbrus",
-   {"nombre": "Balcanes", "wikidata": "Q170427", "tipo": "Cordilleras", "alias_extra": ["montes balcanes"], "natural_earth": ["Balkan Mts."]},
-   {"nombre": "Gran Llanura Europea", "punto": [40, 60], "alias_extra": ["llanura de europa"], "natural_earth": ["NORTHERN EUROPEAN PLAIN"]},
-   {"nombre": "Cabo de Finisterre", "alias_extra": ["fisterra"]}
-  ],
-  "Oceanía": [
-   {"nombre": "Gran Cordillera Divisoria", "natural_earth": ["GREAT DIVIDING RANGE", "Australian Alps"]},
-   {"nombre": "Alpes del Sur", "alias_extra": ["alpes meridionales"]},
-   {"nombre": "Gran Desierto de Arena", "alias_extra": ["gran desierto arenoso"]},
-   {"nombre": "Gran Desierto Victoria", "alias_extra": ["desierto de victoria"]}
-  ]
+ "_nota": "Lista de lugares por temario (relieve, aguas) y ámbito (mundo, peninsula). Cada lugar es su nombre o, si hace falta afinar algo, un objeto con \"nombre\" y los campos del README (apartado Generar los lugares). npm run lugares genera places.js.",
+ "relieve": {
+  "mundo": {
+   "Asia": [
+    "Cordillera del Himalaya",
+    "Everest",
+    "Meseta del Tíbet",
+    {"nombre": "Meseta de Irán", "contorno": [[45, 35], [48, 38], [56, 37], [63, 35], [67, 32], [61, 28], [56, 27], [49, 30]]},
+    "Gran Meseta de Siberia Central",
+    "Gran Llanura de Siberia Occidental",
+    {"nombre": "Península de Indochina", "natural_earth": ["INDOCHINA PENINSULA"]},
+    "Península de Corea",
+    "Mar Caspio",
+    {"nombre": "Mar Muerto", "wikidata": "Q23883", "natural_earth": ["lake:Dead Sea"]}
+   ],
+   "América": [
+    "Montañas Rocosas",
+    "Montes Apalaches",
+    "Cordillera de los Andes",
+    "Escudo Canadiense",
+    "Aconcagua",
+    {"nombre": "Macizo de las Guayanas", "alias_extra": ["macizo guayanes"], "natural_earth": ["GUIANA HIGHLANDS", "GUIANA SHIELD"]},
+    {"nombre": "Meseta Brasileña", "alias_extra": ["meseta de brasil"]},
+    {"nombre": "Cuenca del Amazonas", "alias_extra": ["cuenca amazonica"]},
+    "Península de Alaska",
+    {"nombre": "Península del Labrador", "contorno": [[-79.6, 62.6], [-72, 62.4], [-64.5, 60.4], [-60, 55.5], [-55.6, 52.6], [-57.2, 51.4], [-60, 50.2], [-66.5, 49.9], [-69, 48.2], [-71.2, 46.8], [-74, 47.5], [-79.5, 49.5], [-79.6, 55]]},
+    {"nombre": "Península de Florida", "natural_earth": ["FLORIDA"]},
+    {"nombre": "Península de California", "alias_extra": ["baja california"]},
+    {"nombre": "Tierra de Fuego", "alias_extra": ["tierra del fuego"]},
+    "Cabo de Hornos",
+    "Desierto de Atacama"
+   ],
+   "África": [
+    {"nombre": "Montes Atlas", "natural_earth": ["ATLAS MOUNTAINS", "HAUT ATLAS", "Moyen Atlas", "Anti Atlas", "ATLAS SAHARIEN", "Atlas Tellien"]},
+    "Montes Drakensberg",
+    {"nombre": "Meseta del Lago Victoria", "alias_extra": ["meseta del victoria", "lago victoria"], "contorno": [[29, 2], [32, 4], [35, 2], [36, -2], [34, -5], [30, -4], [29, -1]]},
+    {"nombre": "Macizo Etiópico", "alias_extra": ["macizo etiope"]},
+    {"nombre": "Macizo de Ahaggar", "alias_extra": ["hoggar"], "natural_earth": ["AHAGGAR MTS."]},
+    {"nombre": "Kilimanjaro", "tipo": "Picos"},
+    {"nombre": "Cuenca del Chad", "contorno": [[10, 15], [14, 20], [21, 21], [24, 16], [22, 11], [16, 8], [12, 10]]},
+    {"nombre": "Rift Valley", "alias_extra": ["valle del rift", "rift", "gran valle del rift"], "natural_earth": ["GREAT RIFT VALLEY"]},
+    "Cabo de Buena Esperanza",
+    "Cabo Verde"
+   ],
+   "Europa": [
+    "Montes Urales",
+    {"nombre": "Macizo Central Francés", "alias_extra": ["macizo central"]},
+    {"nombre": "Montes Escandinavos", "alias_extra": ["alpes escandinavos"]},
+    "Alpes",
+    "Pirineos",
+    {"nombre": "Cárpatos", "natural_earth": ["CARPATHIAN MOUNTAINS", "Transylvanian Alps"]},
+    "Cáucaso",
+    {"nombre": "Mont Blanc", "alias_extra": ["monte blanco"]},
+    "Aneto",
+    "Elbrus",
+    {"nombre": "Balcanes", "wikidata": "Q170427", "tipo": "Cordilleras", "alias_extra": ["montes balcanes"], "natural_earth": ["Balkan Mts."]},
+    {"nombre": "Gran Llanura Europea", "punto": [40, 60], "alias_extra": ["llanura de europa"], "natural_earth": ["NORTHERN EUROPEAN PLAIN"]},
+    {"nombre": "Cabo de Finisterre", "alias_extra": ["fisterra"]}
+   ],
+   "Oceanía": [
+    {"nombre": "Gran Cordillera Divisoria", "natural_earth": ["GREAT DIVIDING RANGE", "Australian Alps"]},
+    {"nombre": "Alpes del Sur", "alias_extra": ["alpes meridionales"]},
+    {"nombre": "Gran Desierto de Arena", "alias_extra": ["gran desierto arenoso"]},
+    {"nombre": "Gran Desierto Victoria", "alias_extra": ["desierto de victoria"]}
+   ]
+  },
+  "peninsula": {
+   "Península Ibérica": [
+    "Cordillera Cantábrica",
+    {"nombre": "Sistema Central", "punto": [-6.2, 40.35], "contorno": [[-7.9, 40.1], [-7.4, 40.55], [-6.3, 40.5], [-5.3, 40.55], [-4.4, 40.95], [-3.6, 41.3], [-2.85, 41.4], [-2.8, 41.1], [-3.6, 40.8], [-4.3, 40.45], [-5.2, 40.1], [-6.4, 40.1], [-7.4, 40]]},
+    {"nombre": "Sierra de Guadarrama", "contorno": [[-4.55, 40.55], [-4.3, 40.85], [-3.9, 41.08], [-3.5, 41.12], [-3.5, 40.88], [-3.9, 40.65], [-4.3, 40.42]]},
+    {"nombre": "Sierra de Gredos", "contorno": [[-5.95, 40.15], [-5.7, 40.48], [-5, 40.52], [-4.5, 40.48], [-4.45, 40.2], [-5, 40.1], [-5.6, 40]]},
+    {"nombre": "Sierra Nevada", "contorno": [[-3.65, 37], [-3.45, 37.17], [-2.95, 37.22], [-2.55, 37.22], [-2.5, 37.08], [-3, 36.97], [-3.5, 36.93]]},
+    {"nombre": "Sistema Ibérico", "contorno": [[-3.7, 42.2], [-3, 42.4], [-2.3, 42.15], [-1.5, 41.85], [-1.1, 41.35], [-0.3, 40.85], [0.1, 40.35], [-0.3, 39.75], [-1, 39.75], [-1.8, 39.95], [-2.4, 40.35], [-2.9, 40.9], [-3.35, 41.4], [-3.8, 41.85]]},
+    {"nombre": "Cordillera Bética", "alias_extra": ["beticas", "cordilleras beticas", "sistemas beticos"], "contorno": [[-5.9, 36.05], [-5.95, 36.75], [-5.3, 37.15], [-4.3, 37.45], [-3.6, 37.8], [-3, 38.15], [-2.3, 38.4], [-1.4, 38.6], [-0.6, 38.95], [0.25, 38.85], [0.1, 38.55], [-0.8, 38.25], [-1.6, 37.7], [-2, 37.2], [-2.6, 36.8], [-3.5, 36.7], [-4.4, 36.6], [-5, 36.35], [-5.4, 36]]},
+    {"nombre": "Sierra de Cazorla", "contorno": [[-3.2, 37.7], [-3.05, 38.15], [-2.65, 38.4], [-2.4, 38.2], [-2.55, 37.85], [-2.85, 37.62]]},
+    {"nombre": "Sierra de Grazalema", "contorno": [[-5.6, 36.66], [-5.55, 36.88], [-5.3, 36.9], [-5.18, 36.75], [-5.33, 36.62]]},
+    {"nombre": "Meseta Central", "contorno": [[-6.5, 41.7], [-6, 42.3], [-4, 42.7], [-2.5, 41.7], [-1.8, 40.8], [-1.1, 39.3], [-2, 38.5], [-4.7, 38.5], [-6.9, 39.1], [-7, 40.1]]},
+    {"nombre": "Picos de Europa", "alias": ["picos de europa"], "contorno": [[-5.2, 43.13], [-5, 43.33], [-4.6, 43.32], [-4.45, 43.15], [-4.7, 43.05], [-5.05, 43.05]]},
+    {"nombre": "Montes de León", "contorno": [[-7.15, 42.05], [-7.1, 42.45], [-6.6, 42.68], [-6, 42.62], [-5.85, 42.4], [-6.2, 42.12], [-6.7, 41.98]]},
+    "Golfo de Vizcaya",
+    {"nombre": "Golfo de Cádiz", "contorno": [[-8.95, 37], [-7.4, 37.2], [-6.35, 36.9], [-6, 36.3], [-6.3, 35.95], [-7.5, 36.15], [-8.95, 36.55]]},
+    {"nombre": "Golfo de Valencia", "contorno": [[0.9, 40.7], [0.3, 40.2], [-0.25, 39.6], [-0.3, 39.2], [-0.05, 38.85], [0.25, 38.75], [1, 39.2], [1.4, 40.1]]},
+    {"nombre": "Golfo de Alicante", "contorno": [[0.15, 38.72], [-0.1, 38.45], [-0.5, 38.3], [-0.65, 38], [-0.75, 37.6], [-0.35, 37.55], [0.25, 38], [0.4, 38.55]]},
+    {"nombre": "Cabo de Finisterre", "alias_extra": ["fisterra"]},
+    "Cabo de San Vicente",
+    "Cabo de Gata",
+    "Cabo de Trafalgar",
+    "Cabo de la Nao",
+    "Cabo de Palos",
+    {"nombre": "Cabo de Roca", "wikidata": "Q169175", "alias_extra": ["cabo da roca", "cabo de la roca"]}
+   ]
+  }
  },
- "peninsula": {
-  "Península Ibérica": [
-   "Cordillera Cantábrica",
-   {"nombre": "Sistema Central", "punto": [-6.2, 40.35], "contorno": [[-7.9, 40.1], [-7.4, 40.55], [-6.3, 40.5], [-5.3, 40.55], [-4.4, 40.95], [-3.6, 41.3], [-2.85, 41.4], [-2.8, 41.1], [-3.6, 40.8], [-4.3, 40.45], [-5.2, 40.1], [-6.4, 40.1], [-7.4, 40]]},
-   {"nombre": "Sierra de Guadarrama", "contorno": [[-4.55, 40.55], [-4.3, 40.85], [-3.9, 41.08], [-3.5, 41.12], [-3.5, 40.88], [-3.9, 40.65], [-4.3, 40.42]]},
-   {"nombre": "Sierra de Gredos", "contorno": [[-5.95, 40.15], [-5.7, 40.48], [-5, 40.52], [-4.5, 40.48], [-4.45, 40.2], [-5, 40.1], [-5.6, 40]]},
-   {"nombre": "Sierra Nevada", "contorno": [[-3.65, 37], [-3.45, 37.17], [-2.95, 37.22], [-2.55, 37.22], [-2.5, 37.08], [-3, 36.97], [-3.5, 36.93]]},
-   {"nombre": "Sistema Ibérico", "contorno": [[-3.7, 42.2], [-3, 42.4], [-2.3, 42.15], [-1.5, 41.85], [-1.1, 41.35], [-0.3, 40.85], [0.1, 40.35], [-0.3, 39.75], [-1, 39.75], [-1.8, 39.95], [-2.4, 40.35], [-2.9, 40.9], [-3.35, 41.4], [-3.8, 41.85]]},
-   {"nombre": "Cordillera Bética", "alias_extra": ["beticas", "cordilleras beticas", "sistemas beticos"], "contorno": [[-5.9, 36.05], [-5.95, 36.75], [-5.3, 37.15], [-4.3, 37.45], [-3.6, 37.8], [-3, 38.15], [-2.3, 38.4], [-1.4, 38.6], [-0.6, 38.95], [0.25, 38.85], [0.1, 38.55], [-0.8, 38.25], [-1.6, 37.7], [-2, 37.2], [-2.6, 36.8], [-3.5, 36.7], [-4.4, 36.6], [-5, 36.35], [-5.4, 36]]},
-   {"nombre": "Sierra de Cazorla", "contorno": [[-3.2, 37.7], [-3.05, 38.15], [-2.65, 38.4], [-2.4, 38.2], [-2.55, 37.85], [-2.85, 37.62]]},
-   {"nombre": "Sierra de Grazalema", "contorno": [[-5.6, 36.66], [-5.55, 36.88], [-5.3, 36.9], [-5.18, 36.75], [-5.33, 36.62]]},
-   {"nombre": "Meseta Central", "contorno": [[-6.5, 41.7], [-6, 42.3], [-4, 42.7], [-2.5, 41.7], [-1.8, 40.8], [-1.1, 39.3], [-2, 38.5], [-4.7, 38.5], [-6.9, 39.1], [-7, 40.1]]},
-   {"nombre": "Picos de Europa", "alias": ["picos de europa"], "contorno": [[-5.2, 43.13], [-5, 43.33], [-4.6, 43.32], [-4.45, 43.15], [-4.7, 43.05], [-5.05, 43.05]]},
-   {"nombre": "Montes de León", "contorno": [[-7.15, 42.05], [-7.1, 42.45], [-6.6, 42.68], [-6, 42.62], [-5.85, 42.4], [-6.2, 42.12], [-6.7, 41.98]]},
-   "Golfo de Vizcaya",
-   {"nombre": "Golfo de Cádiz", "contorno": [[-8.95, 37], [-7.4, 37.2], [-6.35, 36.9], [-6, 36.3], [-6.3, 35.95], [-7.5, 36.15], [-8.95, 36.55]]},
-   {"nombre": "Golfo de Valencia", "contorno": [[0.9, 40.7], [0.3, 40.2], [-0.25, 39.6], [-0.3, 39.2], [-0.05, 38.85], [0.25, 38.75], [1, 39.2], [1.4, 40.1]]},
-   {"nombre": "Golfo de Alicante", "contorno": [[0.15, 38.72], [-0.1, 38.45], [-0.5, 38.3], [-0.65, 38], [-0.75, 37.6], [-0.35, 37.55], [0.25, 38], [0.4, 38.55]]},
-   {"nombre": "Cabo de Finisterre", "alias_extra": ["fisterra"]},
-   "Cabo de San Vicente",
-   "Cabo de Gata",
-   "Cabo de Trafalgar",
-   "Cabo de la Nao",
-   "Cabo de Palos",
-   {"nombre": "Cabo de Roca", "wikidata": "Q169175", "alias_extra": ["cabo da roca", "cabo de la roca"]}
-  ]
+ "aguas": {
+  "mundo": {
+   "Océanos": [
+    {"nombre": "Océano Glacial Ártico", "wikidata": "Q788", "natural_earth": ["marine:Arctic Ocean"], "punto": [30, 82], "alias_extra": ["artico", "oceano artico"]},
+    {"nombre": "Océano Atlántico", "wikidata": "Q97", "natural_earth": ["marine:North Atlantic Ocean", "marine:South Atlantic Ocean"]},
+    {"nombre": "Océano Pacífico", "wikidata": "Q98", "natural_earth": ["marine:North Pacific Ocean", "marine:South Pacific Ocean"]},
+    {"nombre": "Océano Índico", "wikidata": "Q1239", "natural_earth": ["marine:INDIAN OCEAN"]},
+    {"nombre": "Océano Antártico", "wikidata": "Q7354", "alias_extra": ["austral", "oceano austral", "glacial antartico"], "contorno": [[-180, -55], [180, -55], [180, -80], [-180, -80]], "punto": [20, -57]}
+   ],
+   "Europa": [
+    {"nombre": "Mar del Norte", "wikidata": "Q1693", "natural_earth": ["marine:North Sea"]},
+    {"nombre": "Mar de Barents", "wikidata": "Q45823", "natural_earth": ["marine:Barents Sea"]},
+    {"nombre": "Mar Mediterráneo", "wikidata": "Q4918", "natural_earth": ["marine:Mediterranean Sea", "marine:Tyrrhenian Sea", "marine:Ionian Sea", "marine:Balearic Sea", "marine:Aegean Sea", "marine:Sea of Crete", "marine:Ligurian Sea", "marine:Alboran Sea", "marine:Gulf of Sidra"]},
+    {"nombre": "Mar Adriático", "wikidata": "Q13924", "natural_earth": ["marine:Adriatic Sea"]},
+    {"nombre": "Mar Negro", "wikidata": "Q166", "natural_earth": ["marine:Black Sea"]},
+    {"nombre": "Mar Cantábrico", "contorno": [[-9.4, 42.9], [-9.4, 44.4], [-1.1, 44.4], [-1.1, 43.2]]},
+    {"nombre": "Río Támesis", "natural_earth": ["river:Thames"], "alias_extra": ["tamesis"]},
+    {"nombre": "Río Sena", "natural_earth": ["river:Seine"]},
+    {"nombre": "Río Loira", "natural_earth": ["river:Loire"]},
+    {"nombre": "Río Rin", "natural_earth": ["river:Rhine", "river:Rhein", "river:Rhin"], "alias_extra": ["rhin"]},
+    {"nombre": "Río Elba", "natural_earth": ["river:Elbe"]},
+    {"nombre": "Río Danubio", "natural_earth": ["river:Danube", "river:Donau"]},
+    {"nombre": "Río Dniéster", "natural_earth": ["river:Dniester"], "alias_extra": ["dniester"]},
+    {"nombre": "Río Dniéper", "natural_earth": ["river:Dnipro"], "alias_extra": ["dnieper", "dnipro"]},
+    {"nombre": "Río Don", "natural_earth": ["river:Don"]},
+    {"nombre": "Río Volga", "natural_earth": ["river:Volga"]},
+    {"nombre": "Río Tíber", "natural_earth": ["river:Tevere"]},
+    {"nombre": "Río Duero", "natural_earth": ["river:Duero"]},
+    {"nombre": "Río Ebro", "natural_earth": ["river:Ebro"]},
+    {"nombre": "Río Tajo", "natural_earth": ["river:Tajo", "river:Tejo"]},
+    {"nombre": "Río Guadalquivir", "natural_earth": ["river:Guadalquivir"]}
+   ],
+   "Asia": [
+    {"nombre": "Mar Caspio", "wikidata": "Q5484", "natural_earth": ["marine:Caspian Sea"]},
+    {"nombre": "Mar Rojo", "wikidata": "Q23406", "natural_earth": ["marine:Red Sea"]},
+    {"nombre": "Mar de Arabia", "wikidata": "Q58705", "natural_earth": ["marine:Arabian Sea"], "alias_extra": ["arabigo", "mar arabigo"]},
+    {"nombre": "Mar de Japón", "wikidata": "Q27092", "natural_earth": ["marine:Sea of Japan"], "alias_extra": ["mar del japon"]},
+    {"nombre": "Mar de Siberia Oriental", "wikidata": "Q163434", "natural_earth": ["marine:East Siberian Sea"]},
+    {"nombre": "Mar de Bering", "wikidata": "Q44725", "natural_earth": ["marine:Bering Sea"], "punto": [176, 58]},
+    {"nombre": "Golfo Pérsico", "wikidata": "Q34675", "natural_earth": ["marine:Persian Gulf"], "alias_extra": ["golfo arabigo"]},
+    {"nombre": "Río Tigris", "natural_earth": ["river:Tigris"]},
+    {"nombre": "Río Éufrates", "natural_earth": ["river:Euphrates"]},
+    {"nombre": "Río Ganges", "natural_earth": ["river:Ganges"]},
+    {"nombre": "Río Yangtsé", "natural_earth": ["river:Yangtze", "river:Chang Jiang"], "alias_extra": ["yangtze", "chang jiang", "azul", "rio azul"]}
+   ],
+   "África": [
+    {"nombre": "Golfo de Guinea", "wikidata": "Q41430", "natural_earth": ["marine:Gulf of Guinea"]},
+    {"nombre": "Lago Chad", "wikidata": "Q125309", "natural_earth": ["lake:Lake Chad"]},
+    {"nombre": "Lago Turkana", "wikidata": "Q182719", "natural_earth": ["lake:Lake Turkana"]},
+    {"nombre": "Lago Victoria", "wikidata": "Q5505", "natural_earth": ["lake:Lake Victoria"]},
+    {"nombre": "Lago Tanganica", "wikidata": "Q5511", "natural_earth": ["lake:Lake Tanganyika"], "alias_extra": ["tanganika", "tanganyika"]},
+    {"nombre": "Río Nilo", "natural_earth": ["river:Nile", "river:El Bahr el Abyad", "river:Bahr el Jebel", "river:Albert Nile", "river:Victoria Nile"]},
+    {"nombre": "Río Níger", "natural_earth": ["river:Niger"]},
+    {"nombre": "Río Congo", "natural_earth": ["river:Congo", "river:Lualaba"]}
+   ],
+   "América": [
+    {"nombre": "Mar de Groenlandia", "wikidata": "Q132868", "natural_earth": ["marine:Greenland Sea"]},
+    {"nombre": "Mar Caribe", "wikidata": "Q1247", "natural_earth": ["marine:Caribbean Sea"], "alias_extra": ["mar de las antillas", "antillas"]},
+    {"nombre": "Golfo de México", "wikidata": "Q12630", "natural_earth": ["marine:Gulf of Mexico"]},
+    {"nombre": "Bahía de Hudson", "wikidata": "Q3040", "natural_earth": ["marine:Hudson Bay"]},
+    {"nombre": "Lago Superior", "wikidata": "Q1066", "natural_earth": ["lake:Lake Superior"]},
+    {"nombre": "Lago Titicaca", "wikidata": "Q35342", "natural_earth": ["lake:Lago Titicaca"]},
+    {"nombre": "Río Misuri", "natural_earth": ["river:Missouri"], "alias_extra": ["missouri"]},
+    {"nombre": "Río Misisipi", "natural_earth": ["river:Mississippi"], "alias_extra": ["mississippi", "misisipi"]},
+    {"nombre": "Río Orinoco", "natural_earth": ["river:Orinoco"]},
+    {"nombre": "Río Amazonas", "natural_earth": ["river:Amazonas"]},
+    {"nombre": "Río Paraná", "natural_earth": ["river:Paraná"]}
+   ]
+  },
+  "peninsula": {
+   "Vertiente cantábrica": [
+    "Punta Estaca de Bares",
+    {"nombre": "Río Narcea", "wikidata": "Q14520"},
+    {"nombre": "Río Nalón", "wikidata": "Q14516"},
+    {"nombre": "Río Sella", "wikidata": "Q14513"},
+    {"nombre": "Río Nervión", "wikidata": "Q14353"},
+    {"nombre": "Río Bidasoa", "wikidata": "Q14352"}
+   ],
+   "Vertiente atlántica": [
+    "Río Miño",
+    "Río Duero",
+    "Río Tormes",
+    "Río Pisuerga",
+    "Río Tajo",
+    "Río Guadiana",
+    "Río Odiel",
+    "Río Tinto",
+    "Río Guadalquivir",
+    "Río Genil",
+    "Río Guadalete"
+   ],
+   "Vertiente mediterránea": [
+    {"nombre": "Río Guadalhorce", "wikidata": "Q17956"},
+    {"nombre": "Río Almanzora", "wikidata": "Q18041"},
+    {"nombre": "Río Segura", "wikidata": "Q18612"},
+    {"nombre": "Río Júcar", "wikidata": "Q14311"},
+    "Río Turia",
+    "Río Ebro",
+    "Río Gállego",
+    "Río Llobregat"
+   ]
+  }
  }
 }

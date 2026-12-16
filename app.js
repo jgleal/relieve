@@ -1,31 +1,59 @@
-import {ITEMS} from './data.js?v=20261112a';
-import {WORLD_H,checkAnswer,shuffle,mapPosition,hit,layoutAnchors,closestAnchor,featureType,anchorChoices,closestZonePoint,missKm,toLonLat,toMap,geometry,hintPattern} from './core.js?v=20261112a';
+import {ITEMS} from './data.js?v=20261216b';
+import {WORLD_H,checkAnswer,shuffle,mapPosition,hit,layoutAnchors,closestAnchor,featureType,anchorChoices,closestZonePoint,missKm,toLonLat,toMap,geometry,hintPattern} from './core.js?v=20261216b';
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 // Small line icons shared by panel buttons.
 const ICON={zoom:'<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.8-4.8M8 10.5h5M10.5 8v5"/></svg>',eye:'<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>',home:'<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11 12 4l8 7M6 9.5V20h12V9.5M10 20v-5h4v5"/></svg>',print:'<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z"/></svg>',bulb:'<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3Z"/></svg>',exit:'<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9"/></svg>'};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let saved={};try{saved=JSON.parse(localStorage.getItem('relieve-progress-v1')||'{}');if(!saved||typeof saved!=='object'||Array.isArray(saved))saved={};}catch{}
-let scope='world',mode='write',base='natural',baseChosen=false,session=null,selected=null,view=[0,0,1200,WORLD_H],dims=[1200,WORLD_H],cursor=null,draggingPan=null,anchors=[];
+const TITLES={relieve:{world:'Relieve mundial',iberia:'Península Ibérica'},aguas:{world:'Aguas del mundo',iberia:'Ríos de la Península'}};
+const KICKERS={relieve:{world:'PLANISFERIO FÍSICO',iberia:'RELIEVE PENINSULAR'},aguas:{world:'PLANISFERIO FÍSICO',iberia:'HIDROGRAFÍA PENINSULAR'}};
+// Words that change with the syllabus: 'tipo de relieve' in relief, 'tipo de lugar' in waters.
+const kindWords=t=>topic==='aguas'?t.replace(/tipo de relieve/g,'tipo de lugar'):t;
+const isRiver=i=>!!i?.paths;
+// The third base: the worksheet map, or for Iberian rivers (no worksheet map) a blank map.
+const thirdBase=()=>topic==='aguas'&&scope==='iberia'?'mudo':'original';
+const hasCorrection=()=>!(topic==='aguas'&&scope==='iberia');
+let scope='world',topic='relieve',mode='write',base='natural',baseChosen=false,session=null,selected=null,view=[0,0,1200,WORLD_H],dims=[1200,WORLD_H],cursor=null,draggingPan=null,anchors=[];
+// Two syllabi on the same maps: relief, and waters (oceans, seas, lakes and rivers).
+try{if(localStorage.getItem('relieve-topic')==='aguas')topic='aguas';}catch{}
 const descriptions={write:['¿Cuántos recuerdas?','Identifica el punto señalado. La pregunta indica qué tipo de relieve buscamos.'],point:['Encuentra su lugar.','Lee el nombre y señala su ubicación. Amplía el mapa cuando necesites precisión.'],drag:['Todo por colocar.','Cada ancla señala un lugar. Arrastra las etiquetas al ancla correspondiente, o selecciona una y haz clic.'],challenge:['Un reto para recordar.','Escribe el nombre de cada punto señalado. Verás la corrección al finalizar. Si una respuesta es genérica o ambigua, te pediremos precisarla.'],review:['Una segunda vuelta.','Repite los lugares que fallaste en el mismo tipo de juego: los que fallaste en el mapa se señalan y los demás se escriben. Desaparecen del repaso cuando los aciertas sin ayuda.'],study:['Mira con calma.','Selecciona un nombre para ver su punto de referencia. Explora el mapa sin tiempo ni puntuación.']};
 // Review repeats each place in the kind of game where it was missed: on the map or writing.
 function qmode(i=current()){return mode==='review'?(saved[i?.id]?.game==='map'?'point':'write'):mode;}
-function pool(){return ITEMS.filter(i=>i.scope===scope);}
+function pool(){return ITEMS.filter(i=>i.scope===scope&&i.topic===topic);}
 function filtered(){return pool().filter(i=>($('#group').value==='all'||i.group===$('#group').value)&&($('#category').value==='all'||i.category===$('#category').value)&&(mode!=='review'||saved[i.id]?.last===false));}
-function updateStats(){const n=ITEMS.filter(i=>saved[i.id]?.last===true).length;$('#mastered').innerHTML=`${n} <small>/ ${ITEMS.length}</small>`;$('#overall-bar').style.width=`${n/ITEMS.length*100}%`;}
+function updateStats(){const all=ITEMS.filter(i=>i.topic===topic),n=all.filter(i=>saved[i.id]?.last===true).length;$('#mastered').innerHTML=`${n} <small>/ ${all.length}</small>`;$('#overall-bar').style.width=`${n/all.length*100}%`;}
 function persist(item,ok,game=qmode(item)){const old=saved[item.id]||{};saved[item.id]={attempts:(Number(old.attempts)||0)+1,correct:(Number(old.correct)||0)+(ok?1:0),last:ok,game:game==='drag'||game==='point'?'map':'write'};try{localStorage.setItem('relieve-progress-v1',JSON.stringify(saved));}catch{$('.local-badge').textContent='Progreso solo durante esta visita';}updateStats();}
 function updateFilters(){
- $('#group').innerHTML=scope==='world'?'<option value="all">Todo el mundo</option>'+['Asia','América','África','Europa','Oceanía'].map(v=>`<option>${v}</option>`).join(''):'<option value="all">Toda la Península</option>';
+ const groups=[...new Set(pool().map(i=>i.group))];
+ $('#group').innerHTML=`<option value="all">${scope==='world'?'Todo el mundo':'Toda la Península'}</option>`+(groups.length>1?groups.map(v=>`<option>${esc(v)}</option>`).join(''):'');
+ $('label[for="group"]').textContent=topic==='aguas'&&scope==='iberia'?'Vertiente':'Zona';
+ $('label[for="category"]').textContent=topic==='aguas'?'Tipo de lugar':'Tipo de relieve';
  $('#category').innerHTML='<option value="all">Todos los tipos</option>'+[...new Set(pool().map(i=>i.category))].map(v=>`<option>${v}</option>`).join('');
+ // Scope buttons show the titles and counts of the current syllabus.
+ $$('[data-scope]').forEach(b=>{b.querySelector('span').textContent=TITLES[topic][b.dataset.scope];const n=ITEMS.filter(i=>i.topic===topic&&i.scope===b.dataset.scope).length;b.querySelector('small').textContent=`${n} lugares`;});
 }
-function updateSetup(){const n=filtered().length;$('#available').textContent=`${n} ${n===1?'lugar disponible':'lugares disponibles'}${mode==='review'&&n===0?' · No tienes lugares pendientes de repaso en esta selección.':''}`;$('#start').disabled=n===0;$('#count').disabled=['drag','study'].includes(mode);$('#session-title').textContent=descriptions[mode][0];$('#mode-description').textContent=descriptions[mode][1];$('#start').innerHTML=(mode==='study'?'Explorar mapa':'Empezar práctica')+' <span>→</span>';$('#setup-note').textContent=mode==='drag'?'Se incluyen todos los lugares de la selección. Pasa por un ancla para ver su tipo de relieve.':mode==='challenge'?'Cada respuesta se guarda al avanzar. El tiempo es informativo.':mode==='study'?'Consulta los puntos de referencia y aprende antes de practicar.':'Sin prisas. Las tildes y las pequeñas erratas no te frenan.';}
+function updateSetup(){const n=filtered().length;$('#available').textContent=`${n} ${n===1?'lugar disponible':'lugares disponibles'}${mode==='review'&&n===0?' · No tienes lugares pendientes de repaso en esta selección.':''}`;$('#start').disabled=n===0;$('#count').disabled=['drag','study'].includes(mode);$('#session-title').textContent=descriptions[mode][0];$('#mode-description').textContent=kindWords(descriptions[mode][1]);$('#start').innerHTML=(mode==='study'?'Explorar mapa':'Empezar práctica')+' <span>→</span>';$('#setup-note').textContent=mode==='drag'?kindWords('Se incluyen todos los lugares de la selección. Pasa por un ancla para ver su tipo de relieve.'):mode==='challenge'?'Cada respuesta se guarda al avanzar. El tiempo es informativo.':mode==='study'?'Consulta los puntos de referencia y aprende antes de practicar.':'Sin prisas. Las tildes y las pequeñas erratas no te frenan.';}
 // In Explora the original map can show the corrected worksheet: same scan and framing, so it shares the original geometry.
 let showCorrection=false;
-function setImage(){const corrected=showCorrection&&base==='original';$('#map-image').setAttribute('href',`assets/${corrected?'corrected':base}-${scope}.webp`);$('#map-tag').textContent=corrected?'FICHA CORREGIDA':base==='original'?'MAPA ORIGINAL':base==='terrain'?'RELIEVE DETALLADO':'NATURAL EARTH';$('#map-credit').textContent=corrected?'Mapa original con la corrección de la ficha':base==='original'?'Mapa original de la ficha':base==='terrain'?'NOAA / NCEI · relieve y batimetría':'Natural Earth II · dominio público';}
-function setMap(){dims=scope==='world'?(base==='original'?[1200,855]:[1200,WORLD_H]):(base==='original'?[1000,712.4]:[1000,885]);$('#map-image').setAttribute('width',dims[0]);$('#map-image').setAttribute('height',dims[1]);$('#map-title').textContent=scope==='world'?'Relieve mundial':'Península Ibérica';$('#map-kicker').textContent=scope==='world'?'PLANISFERIO FÍSICO':'RELIEVE PENINSULAR';setImage();$('#map').setAttribute('aria-label',`Mapa físico ${scope==='world'?'del mundo':'de la Península Ibérica'}. ${descriptions[mode][1]}`);resetView();renderMarks();}
+function setImage(){const corrected=showCorrection&&base==='original'&&hasCorrection();$('#map-image').setAttribute('href',`assets/${corrected?(topic==='aguas'?'corrected-aguas':'corrected'):base}-${scope}.webp`);$('#map-tag').textContent=corrected?'FICHA CORREGIDA':base==='original'?'MAPA ORIGINAL':base==='mudo'?'MAPA MUDO':base==='terrain'?'RELIEVE DETALLADO':'NATURAL EARTH';$('#map-credit').textContent=(corrected?'Mapa original con la corrección de la ficha':base==='original'?'Mapa original de la ficha':base==='mudo'?'Natural Earth · dominio público':base==='terrain'?'NOAA / NCEI · relieve y batimetría':'Natural Earth II · dominio público')+(topic==='aguas'&&scope==='iberia'?' · ríos © OpenStreetMap':'');}
+// Base options for the current syllabus and scope; a base that does not exist here maps to its counterpart.
+function updateBases(){const third=thirdBase(),sel=$('#base');sel.options[2].value=third;sel.options[2].textContent=third==='mudo'?'Mapa mudo':'Mapa original';if(!baseChosen)base=scope==='world'?'natural':third==='mudo'?'mudo':'terrain';else if(['original','mudo'].includes(base))base=third;sel.value=base;}
+function setMap(){dims=scope==='world'?(base==='original'?[1200,855]:[1200,WORLD_H]):(base==='original'?[1000,712.4]:[1000,885]);$('#map-image').setAttribute('width',dims[0]);$('#map-image').setAttribute('height',dims[1]);$('#map-title').textContent=TITLES[topic][scope];$('#map-kicker').textContent=KICKERS[topic][scope];setImage();$('#map').setAttribute('aria-label',`Mapa físico ${scope==='world'?'del mundo':'de la Península Ibérica'}. ${kindWords(descriptions[mode][1])}`);resetView();renderMarks();}
 // Localiza: optionally draw the accepted zone after answering (remembered per browser).
 let showZone=false;try{showZone=localStorage.getItem('relieve-show-zone')==='1';}catch{}
 let pendingPoint=null,confirmLocation=matchMedia('(any-pointer: coarse)').matches;
-function applyView(){ $('#map').setAttribute('viewBox',view.join(' ')); renderMapDetail();renderMarks();renderPendingPoint(); }
+function applyView(){ $('#map').setAttribute('viewBox',view.join(' ')); renderMapDetail();renderRivers();renderMarks();renderPendingPoint(); }
+// Waters: the rivers of the syllabus are drawn on the colour and blank maps, as on an exam map.
+// The worksheet planisphere already has its rivers printed, so nothing is added there.
+const riverD=item=>geometry(item,base).paths.map(l=>`M${l.map(p=>p.map(v=>v.toFixed(2)).join(' ')).join('L')}`).join('');
+function renderRivers(){
+ const layer=$('#rivers');let html='';
+ if(topic==='aguas'&&base!=='original'){const k=1/mapScale(),d=pool().filter(isRiver).map(riverD).join('');
+  html=`<path d="${d}" fill="none" stroke="#fffdf8" stroke-opacity=".75" stroke-width="${3.6*k}" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="#2f6fa8" stroke-width="${1.7*k}" stroke-linecap="round" stroke-linejoin="round"/>`;}
+ if(layer.innerHTML!==html)layer.innerHTML=html;
+}
+// The river being asked or chosen, over the others.
+function riverMark(item,color='#b45332'){if(!isRiver(item))return '';const k=1/mapScale(),d=riverD(item);return `<g class="river-mark"><path d="${d}" fill="none" stroke="#fffdf8" stroke-width="${6.5*k}" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${color}" stroke-width="${3.4*k}" stroke-linecap="round" stroke-linejoin="round"/></g>`;}
 // Keep the overview underneath while visible high-resolution tiles load.
 function renderMapDetail(){
  const layer=$('#map-detail');let html='';
@@ -45,7 +73,7 @@ function renderMapDetail(){
  if(layer.innerHTML!==html)layer.innerHTML=html;
 }
 function resetView(){clearPendingPoint();view=[0,0,...dims];applyView();}
-function maxZoom(){return base==='original'?6:scope==='world'?12:base==='natural'?3:8;}
+function maxZoom(){return base==='original'?6:base==='mudo'?4:scope==='world'?12:base==='natural'?3:8;}
 function zoom(factor,center){const cx=center?.[0]??view[0]+view[2]/2,cy=center?.[1]??view[1]+view[3]/2;const w=Math.max(dims[0]/maxZoom(),Math.min(dims[0],view[2]*factor)),h=w*dims[1]/dims[0];view=[cx-(cx-view[0])*w/view[2],cy-(cy-view[1])*h/view[3],w,h];clampView();}
 function clampView(){view[0]=Math.max(0,Math.min(dims[0]-view[2],view[0]));view[1]=Math.max(0,Math.min(dims[1]-view[3],view[1]));applyView();}
 function current(){return session?.items[session.index];}
@@ -76,7 +104,7 @@ function openLens(p,e){
  const la=layoutAnchors(items,base,dims,s*LENS_Z).filter(a=>Math.hypot(a.pos[0]-c[0],a.pos[1]-c[1])<half*.92),k=1/(s*LENS_Z);
  const el=document.createElementNS('http://www.w3.org/2000/svg','svg');el.setAttribute('class','lens');el.setAttribute('viewBox',vb.join(' '));el.setAttribute('aria-hidden','true');
  el.style.left=`${sx-LENS_R}px`;el.style.top=`${sy-LENS_R}px`;el.style.width=el.style.height=`${2*LENS_R}px`;
- el.innerHTML=`<image href="${$('#map-image').getAttribute('href')}" width="${dims[0]}" height="${dims[1]}"/>${$('#map-detail').innerHTML}`+la.map(a=>anchorSvg(a,k,index.get(a.item.id))).join('');
+ el.innerHTML=`<image href="${$('#map-image').getAttribute('href')}" width="${dims[0]}" height="${dims[1]}"/>${$('#map-detail').innerHTML}${$('#rivers').innerHTML}`+la.map(a=>anchorSvg(a,k,index.get(a.item.id))).join('');
  $('#map-stage').append(el);lens={el,sx,sy,vb,anchors:la};
 }
 function closeLens(){clearTimeout(lensTimer);lens?.el.remove();lens=null;}
@@ -101,7 +129,7 @@ function studyMarks(){
   const [x,y]=mapPosition(i,base),covered=session.covered.has(i.id),st=stateOf(i);
   html+=`<g class="study-dot" data-item="${i.id}"><circle cx="${x}" cy="${y}" r="${5.5*k}" fill="${STATE_COLOR[st]}" stroke="#fffdf8" stroke-width="${1.6*k}"/>${session.sheet?`<text class="${covered?'covered':''}" x="${x+8*k}" y="${y+4*k}" font-size="${11*k}" style="stroke-width:${3*k}px" stroke-linejoin="round">${covered?'?':esc(i.name)}</text>`:''}<title>${esc(i.name)}</title></g>`;
  }
- return html+(selected?pointMark(selected,!session.sheet,'#315b46'):'');
+ return html+(selected?riverMark(selected,'#315b46')+pointMark(selected,!session.sheet,'#315b46'):'');
 }
 function studyClick(e,p){
  let id=e.target.closest?.('[data-item]')?.dataset.item;
@@ -115,7 +143,7 @@ function zoneSvg(item){
  // Light fill with a dark-then-light outline, readable on dark relief and on pale maps.
  const g=geometry(item,base),k=1/mapScale(),edge=d=>`<path d="${d}" fill="none" stroke="#2b2100" stroke-opacity=".55" stroke-width="${3.5*k}" stroke-linejoin="round"/><path d="${d}" fill="#ffe08a" fill-opacity=".3" stroke="#ffe08a" stroke-width="${1.8*k}" stroke-linejoin="round"/>`;
  if(g.polygons)return `<g class="zone">${g.polygons.map(poly=>edge(`M${poly.map(p=>p.join(' ')).join('L')}Z`)).join('')}</g>`;
- if(g.points){const d=`M${g.points.map(p=>p.join(' ')).join('L')}`;return `<g class="zone"><path d="${d}" fill="none" stroke="#2b2100" stroke-opacity=".35" stroke-width="${2*g.radius+3*k}" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="#ffe08a" stroke-opacity=".45" stroke-width="${2*g.radius}" stroke-linecap="round" stroke-linejoin="round"/></g>`;}
+ if(g.paths){const d=g.paths.map(l=>`M${l.map(p=>p.join(' ')).join('L')}`).join('');return `<g class="zone"><path d="${d}" fill="none" stroke="#2b2100" stroke-opacity=".35" stroke-width="${2*g.radius+3*k}" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="#ffe08a" stroke-opacity=".45" stroke-width="${2*g.radius}" stroke-linecap="round" stroke-linejoin="round"/></g>`;}
  const [x,y]=g.center,r=Math.max(g.radius,(session?.minPx||6)*k);return `<g class="zone">${edge(`M${x-r} ${y}a${r} ${r} 0 1 0 ${2*r} 0a${r} ${r} 0 1 0 ${-2*r} 0Z`)}</g>`;
 }
 function renderMarks(){
@@ -125,14 +153,14 @@ function renderMarks(){
    anchors=layoutAnchors(session.anchorItems,base,dims,mapScale());const k=1/mapScale();
    html=anchors.map(a=>anchorSvg(a,k,a.index)).join('');
   }else if(mode==='study')html=studyMarks();
-  else if(current()&&['write','challenge'].includes(qmode()))html=pointMark(current(),session.answered&&mode!=='challenge');
-  else if(qmode()==='point'&&session.answered)html=(showZone?zoneSvg(current()):'')+missMark()+pointMark(current(),true);
+  else if(current()&&['write','challenge'].includes(qmode()))html=isRiver(current())?pointMark(current(),session.answered&&mode!=='challenge')+riverMark(current()):pointMark(current(),session.answered&&mode!=='challenge');
+  else if(qmode()==='point'&&session.answered)html=(showZone?zoneSvg(current()):'')+riverMark(current())+missMark()+pointMark(current(),true);
  }
  $('#marks').innerHTML=html;if(session&&mode==='drag'){const tip=document.createElement('div');tip.id='anchor-tip';tip.hidden=true;tip.setAttribute('aria-live','polite');$('#map-stage').append(tip);}
 }
 // Game layout (map takes the screen height) is used while playing and on the results.
 function gameLayout(on){document.body.classList.toggle('running',on);const sel=$('.map-selector');if(on)$('.map-heading').append(sel);else $('.scope-row').append(sel);}
-function lock(on){$$('[data-scope],[data-mode]').forEach(b=>b.disabled=on);gameLayout(on);}
+function lock(on){$$('[data-scope],[data-mode],[data-topic]').forEach(b=>b.disabled=on);gameLayout(on);}
 function start(){let items=filtered();if(!items.length)return;items=mode==='study'?items:shuffle(items);if(!['drag','study'].includes(mode)&&$('#count').value!=='all')items=items.slice(0,Number($('#count').value));session={items,anchorItems:shuffle(items),index:0,answers:[],answered:false,started:Date.now(),placed:new Set(),failed:new Set(),revealed:false,sheet:false,covered:new Set(),hinted:false};selected=mode==='study'?items[0]:null;$('#setup').hidden=true;$('#results').hidden=true;$('#game').hidden=false;lock(true);resetView();renderGame();renderMarks();}
 function progressHtml(){
  const done=mode==='drag'?session.placed.size:session.index;
@@ -147,13 +175,13 @@ function renderGame(){
   html+=`<div class="task-heading"><h2>${mode==='drag'?'Cada nombre, en su lugar.':'Conoce el terreno.'}</h2><p class="muted">${mode==='drag'?'Arrastra al número o selecciona una etiqueta y pulsa su ancla.':'Elige un lugar para verlo en el mapa.'}</p></div><div class="chips" aria-label="Lista de lugares">${session.items.map(i=>`<button class="chip ${selected?.id===i.id?'selected':''} ${session.placed.has(i.id)?'solved':''}" data-item="${i.id}" draggable="false" ${session.placed.has(i.id)?'disabled':''}><span>${esc(i.name)}</span><span class="chip-mark" aria-hidden="true">${session.placed.has(i.id)?'✓ '+(session.anchorItems.findIndex(a=>a.id===i.id)+1):mode==='drag'?'⠿':''}</span></button>`).join('')}</div>`;
   if(mode==='study'){const n={ok:0,bad:0,none:0};session.items.forEach(i=>n[stateOf(i)]++);
    html=html.replace('<div class="chips"',`<div class="legend" aria-label="Tu progreso en el mapa"><span><i style="background:${STATE_COLOR.ok}"></i>Acertados ${n.ok}</span><span><i style="background:${STATE_COLOR.bad}"></i>Fallados ${n.bad}</span><span><i style="background:${STATE_COLOR.none}"></i>Sin intentar ${n.none}</span></div><div class="chips"`);}
-  if(mode==='study')html+=`<div class="study-detail"><strong>${esc(selected?.name||'')}</strong><small>${esc(selected?.group||'')} · ${esc(selected?featureType(selected):'')}</small></div><label class="confirm-option"><input type="checkbox" id="show-zone" ${showZone?'checked':''}> Ver la zona del lugar</label><label class="confirm-option"><input type="checkbox" id="show-correction" ${showCorrection?'checked':''}> Ver la corrección de la ficha</label>`;
+  if(mode==='study')html+=`<div class="study-detail"><strong>${esc(selected?.name||'')}</strong><small>${esc(selected?.group||'')} · ${esc(selected?featureType(selected):'')}</small></div><label class="confirm-option"><input type="checkbox" id="show-zone" ${showZone?'checked':''}> Ver la zona del lugar</label>${hasCorrection()?`<label class="confirm-option"><input type="checkbox" id="show-correction" ${showCorrection?'checked':''}> Ver la corrección de la ficha</label>`:''}`;
   html+='<div class="session-controls"><div id="feedback" role="status" aria-live="polite"></div>';
   html+=mode==='study'?`<button class="secondary" id="sheet-toggle">${session.sheet?'Ocultar los nombres':'Ver todos los nombres'} ${ICON.eye}</button>${session.sheet?'<div class="action-row"><button class="secondary" id="cover-all">Tapar todos</button><button class="secondary" id="uncover-all">Destapar todos</button></div><p class="sheet-help">Pulsa un nombre o un punto del mapa para taparlo o destaparlo.</p>':''}<button class="secondary" id="focus-place">Acercar al lugar ${ICON.zoom}</button>`:`<button class="secondary" id="reveal">Ver ancla de la etiqueta ${ICON.eye}</button>`;
  }else{
   const i=current(),qm=qmode(i);html+=`<div class="question-block"><div class="question-context"><span>${esc(i.group)}</span><span>${esc(featureType(i))}</span></div><h2 class="question-title">${qm==='point'?esc(i.name):`¿Qué ${featureType(i)} es?`}</h2>`;
   if(qm==='point')html+='<div class="map-instruction"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg><div><strong>Señala su ubicación</strong><span>Señala en el mapa. Con el dedo, ajusta el punto y confirma.</span></div></div>';
-  else html+='<p class="muted">Pon nombre al punto naranja.</p><form id="answer-form"><label for="answer">Tu respuesta</label><input id="answer" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Escribe el nombre…" required maxlength="120"><button class="primary" type="submit">'+(mode==='challenge'?'Guardar y continuar':'Comprobar')+' <span>↵</span></button></form>'+(mode==='challenge'?'':session.hinted?hintHtml(i):`<button type="button" class="text-button hint-button" id="hint">${ICON.bulb} ¿Necesitas una pista?</button>`);
+  else html+=`<p class="muted">${isRiver(i)?'Pon nombre al río resaltado.':'Pon nombre al punto naranja.'}</p>`+'<form id="answer-form"><label for="answer">Tu respuesta</label><input id="answer" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Escribe el nombre…" required maxlength="120"><button class="primary" type="submit">'+(mode==='challenge'?'Guardar y continuar':'Comprobar')+' <span>↵</span></button></form>'+(mode==='challenge'?'':session.hinted?hintHtml(i):`<button type="button" class="text-button hint-button" id="hint">${ICON.bulb} ¿Necesitas una pista?</button>`);
   html+='</div><div class="session-controls"><div id="feedback" role="status" aria-live="polite"></div><button class="primary" id="next" hidden>Siguiente lugar <span>→</span></button><div class="action-row">'+(mode!=='challenge'?'<button class="secondary" id="reveal">Ver solución</button>':'')+'<button class="secondary" id="skip">Saltar <span>→</span></button></div>';
   if(qm!=='point')html+=`<button class="secondary focus-button" id="focus-place">Acercar al punto ${ICON.zoom}</button>`;
   else html+=`<label class="confirm-option"><input type="checkbox" id="confirm-location" ${confirmLocation?'checked':''}> Confirmar antes de responder</label><label class="confirm-option"><input type="checkbox" id="show-zone" ${showZone?'checked':''}> Ver la zona aceptada al responder</label>`+'<details class="keyboard-help"><summary>Usar el teclado</summary><p>Enfoca el mapa con <kbd>Tab</kbd>, mueve el cursor con las flechas y confirma con <kbd>Intro</kbd>.</p></details>';
@@ -237,7 +265,7 @@ function centerOn(item){
 }
 function focusPlace(){const i=mode==='study'?selected:current();if(!i)return;const center=mapPosition(i,base),w=dims[0]/Math.min(maxZoom(),scope==='world'?4:2.5);view=[center[0]-w/2,center[1]-w*dims[1]/dims[0]/2,w,w*dims[1]/dims[0]];clampView();}
 function feedback(html,type=''){const el=$('#feedback');if(el){el.className='feedback '+type;el.innerHTML=html;}}
-function submitText(){if(!session||session.answered)return;const value=$('#answer').value.trim();if(!value)return;const result=checkAnswer(value,current(),pool());if(['generic','ambiguous'].includes(result.kind)){feedback(result.kind==='generic'?'Eso indica el tipo de relieve. Añade el nombre que identifica el lugar.':'Ese nombre es ambiguo. Añade una palabra más para identificar el lugar.','warning');return;}answer(result,value);}
+function submitText(){if(!session||session.answered)return;const value=$('#answer').value.trim();if(!value)return;const result=checkAnswer(value,current(),pool());if(['generic','ambiguous'].includes(result.kind)){feedback(result.kind==='generic'?kindWords('Eso indica el tipo de relieve. Añade el nombre que identifica el lugar.'):'Ese nombre es ambiguo. Añade una palabra más para identificar el lugar.','warning');return;}answer(result,value);}
 function answer(result,value){if(!session||session.answered)return;clearPendingPoint();const item=current();
  // A right answer after a hint scores, but the place stays in the review.
  if(session.hinted&&result.ok)result={...result,kind:'hint'};
@@ -275,7 +303,9 @@ function finish(){if(!session)return;if(mode==='study'){back();return;}
 function back(){session=null;if(showCorrection){showCorrection=false;setImage();}selected=null;$('#setup').hidden=false;$('#game').hidden=true;$('#results').hidden=true;lock(false);updateSetup();renderMarks();$('#cursor').innerHTML='';resetView();}
 function setMode(m){mode=m;$$('[data-mode]').forEach(b=>{b.classList.toggle('active',b.dataset.mode===m);b.setAttribute('aria-pressed',b.dataset.mode===m);});back();setMap();}
 function mapPoint(e){const p=$('#map').createSVGPoint();p.x=e.clientX;p.y=e.clientY;const q=p.matrixTransform($('#map').getScreenCTM().inverse());return [q.x,q.y];}
-$$('[data-scope]').forEach(b=>b.onclick=()=>{scope=b.dataset.scope;if(!baseChosen){base=scope==='world'?'natural':'terrain';$('#base').value=base;}$$('[data-scope]').forEach(x=>{x.classList.toggle('active',x===b);x.setAttribute('aria-pressed',x===b);});updateFilters();back();setMap();});$$('[data-mode]').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));// Switching base keeps the place and zoom being looked at, not just the whole map.
+$$('[data-scope]').forEach(b=>b.onclick=()=>{scope=b.dataset.scope;updateBases();$$('[data-scope]').forEach(x=>{x.classList.toggle('active',x===b);x.setAttribute('aria-pressed',x===b);});updateFilters();back();setMap();});
+function setTopic(t){topic=t;try{localStorage.setItem('relieve-topic',t);}catch{}$$('[data-topic]').forEach(x=>{x.classList.toggle('active',x.dataset.topic===t);x.setAttribute('aria-pressed',x.dataset.topic===t);});updateBases();updateFilters();updateStats();back();setMap();}
+$$('[data-topic]').forEach(b=>b.onclick=()=>setTopic(b.dataset.topic));$$('[data-mode]').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));// Switching base keeps the place and zoom being looked at, not just the whole map.
 $('#base').onchange=()=>{const z=dims[0]/view[2],c=toLonLat([view[0]+view[2]/2,view[1]+view[3]/2],scope,base);base=$('#base').value;baseChosen=true;if(base!=='original'&&showCorrection){showCorrection=false;const c=$('#show-correction');if(c)c.checked=false;}setMap();
  if(z>1.05){const p=toMap(c[0],c[1],scope,base),w=dims[0]/Math.min(z,maxZoom()),h=w*dims[1]/dims[0];view=[p[0]-w/2,p[1]-h/2,w,h];clampView();}};$('#group').onchange=updateSetup;$('#category').onchange=updateSetup;$('#start').onclick=start;
 $('#zoom-in').onclick=()=>zoom(.7);$('#zoom-out').onclick=()=>zoom(1/.7);$('#zoom-reset').onclick=resetView;
@@ -324,7 +354,7 @@ function renderPendingPoint(){
  if($('#location-confirm'))return;
  const box=document.createElement('div');box.id='location-confirm';box.setAttribute('role','group');box.setAttribute('aria-label','Confirmar ubicación');
  box.innerHTML='<span>Puedes tocar otra vez para ajustar.</span><button class="primary">Confirmar ubicación</button><button class="secondary">Cancelar</button>';
- const buttons=box.querySelectorAll('button');buttons[0].onclick=()=>{const p=pendingPoint;if(!p)return;const nearby=pool().filter(i=>i.category===current()?.category&&!i.path&&!i.polygons&&Math.hypot(...mapPosition(i,base).map((v,n)=>v-p[n]))*mapScale()<=18);if(nearby.length>1&&dims[0]/view[2]<maxZoom()){zoom(.5,p);box.querySelector('span').textContent='Había lugares muy próximos. Ajusta el punto en esta vista ampliada.';return;}clearPendingPoint();place(p,null,true);};buttons[1].onclick=clearPendingPoint;$('#map-stage').append(box);
+ const buttons=box.querySelectorAll('button');buttons[0].onclick=()=>{const p=pendingPoint;if(!p)return;const nearby=pool().filter(i=>i.category===current()?.category&&!i.paths&&!i.polygons&&Math.hypot(...mapPosition(i,base).map((v,n)=>v-p[n]))*mapScale()<=18);if(nearby.length>1&&dims[0]/view[2]<maxZoom()){zoom(.5,p);box.querySelector('span').textContent='Había lugares muy próximos. Ajusta el punto en esta vista ampliada.';return;}clearPendingPoint();place(p,null,true);};buttons[1].onclick=clearPendingPoint;$('#map-stage').append(box);
 }
 svg.addEventListener('keydown',e=>{if(!session||!(mode==='drag'||qmode()==='point'))return;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();cursor??=[view[0]+view[2]/2,view[1]+view[3]/2];const step=view[2]/(e.shiftKey?200:60);if(e.key==='ArrowLeft')cursor[0]-=step;if(e.key==='ArrowRight')cursor[0]+=step;if(e.key==='ArrowUp')cursor[1]-=step;if(e.key==='ArrowDown')cursor[1]+=step;cursor=[Math.max(0,Math.min(dims[0],cursor[0])),Math.max(0,Math.min(dims[1],cursor[1]))];$('#cursor').innerHTML=`<circle cx="${cursor[0]}" cy="${cursor[1]}" r="${view[2]/100}" fill="none" stroke="#173f67" stroke-width="2"/>`; }else if(e.key==='Enter'&&cursor){e.preventDefault();place(cursor);}});
 // Printable worksheet on the original map: numbered points, lines to answer, optional name bank and key.
@@ -332,23 +362,31 @@ function printSheet(){
  const n=$('#print-count').value,withNames=$('#print-names').checked,withKey=$('#print-key').checked;
  const list=shuffle(pool().filter(i=>($('#group').value==='all'||i.group===$('#group').value)&&($('#category').value==='all'||i.category===$('#category').value)));
  const items=n==='all'?list:list.slice(0,Number(n));
- const d=scope==='world'?[1200,855]:[1000,712.4],k=Math.min(1000/d[0],620/d[1]);
- const placed=layoutAnchors(items,'original',d,k),u=1/k;
+ // The worksheet map, or the blank map for Iberian rivers, with the rivers drawn on it.
+ const pb=thirdBase(),d=pb==='mudo'?[1000,885]:scope==='world'?[1200,855]:[1000,712.4],k=Math.min(1000/d[0],620/d[1]);
+ const placed=layoutAnchors(items,pb,d,k),u=1/k;
+ const rivers=pb==='mudo'?pool().filter(isRiver).map(i=>geometry(i,pb).paths.map(l=>`M${l.map(p=>p.map(v=>v.toFixed(1)).join(' ')).join('L')}`).join('')).join(''):'';
  const marks=placed.map(a=>{const [x,y]=a.pos,[cx,cy]=a.center;return `${Math.hypot(x-cx,y-cy)>u?`<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="#222" stroke-width="${u}"/><circle cx="${cx}" cy="${cy}" r="${2.2*u}" fill="#222"/>`:''}<circle cx="${x}" cy="${y}" r="${9*u}" fill="#fff" stroke="#222" stroke-width="${1.2*u}"/><text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="central" font-size="${10*u}" font-weight="700" fill="#222">${a.index}</text>`;}).join('');
- const title=scope==='world'?'Relieve mundial':'Península Ibérica';
+ const title=TITLES[topic][scope];
  const header=(sub,fields=true)=>`<header class="ps-head"><div><strong>${title}</strong><span>${sub}</span></div>${fields?'<div class="ps-fields"><span>Nombre: ______________________</span><span>Fecha: __________</span></div>':''}</header>`;
  const byIndex=[...placed].sort((a,b)=>a.index-b.index);
- let html=`<section class="ps-page">${header(`${items.length} lugares · mapa original`)}<svg class="ps-map" viewBox="0 0 ${d[0]} ${d[1]}" width="${d[0]*k}" height="${d[1]*k}"><image href="assets/original-${scope}.webp" width="${d[0]}" height="${d[1]}"/>${marks}</svg></section>`;
+ let html=`<section class="ps-page">${header(`${items.length} lugares · ${pb==='mudo'?'mapa mudo':'mapa original'}`)}<svg class="ps-map" viewBox="0 0 ${d[0]} ${d[1]}" width="${d[0]*k}" height="${d[1]*k}"><image href="assets/${pb}-${scope}.webp" width="${d[0]}" height="${d[1]}"/>${rivers?`<path d="${rivers}" fill="none" stroke="#2f6fa8" stroke-width="${1.6*u}" stroke-linecap="round" stroke-linejoin="round"/>`:''}${marks}</svg></section>`;
  html+=`<section class="ps-page">${header('Escribe el nombre de cada número')}<ol class="ps-lines">${byIndex.map(()=>'<li><span></span></li>').join('')}</ol>${withNames?`<div class="ps-bank"><strong>Nombres para usar</strong><p>${shuffle(items).map(i=>esc(i.name)).join(' · ')}</p></div>`:''}</section>`;
  if(withKey)html+=`<section class="ps-page">${header('Soluciones',false)}<ol class="ps-key">${byIndex.map(a=>`<li>${esc(a.item.name)}</li>`).join('')}</ol></section>`;
  $('#print-sheet').innerHTML=html;$('#print-dialog').close();
- const img=new Image();img.onload=img.onerror=()=>setTimeout(()=>window.print(),50);img.src=`assets/original-${scope}.webp`;
+ const img=new Image();img.onload=img.onerror=()=>setTimeout(()=>window.print(),50);img.src=`assets/${pb}-${scope}.webp`;
 }
-$('#print-open').onclick=()=>{$('#print-scope').textContent=scope==='world'?'Relieve mundial':'Península Ibérica';$('#print-dialog').showModal();};
+$('#print-open').onclick=()=>{$('#print-scope').textContent=TITLES[topic][scope];$('#print-map').textContent=thirdBase()==='mudo'?'mapa mudo':'mapa original';$('#print-kind').textContent=topic==='aguas'?'el tipo de lugar':'el tipo de relieve';$('#print-dialog').showModal();};
 $('#print-go').onclick=printSheet;$('#print-dialog .close').onclick=()=>$('#print-dialog').close();
 $('#sources').onclick=()=>$('#about').showModal();$('#about .close').onclick=()=>$('#about').close();$('#about').addEventListener('click',e=>{if(e.target===$('#about')){const r=e.target.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)e.target.close();}});
 $('#reset-progress').onclick=()=>{if(confirm('¿Borrar todos los aciertos y fallos guardados en este navegador?')){saved={};try{localStorage.removeItem('relieve-progress-v1');}catch{}updateStats();if(!session)updateSetup();}};
 new ResizeObserver(()=>{renderMapDetail();renderMarks();}).observe($('#map-stage'));
-$('#base').value=base;updateFilters();updateSetup();updateStats();setMap();$$('[data-mode],[data-scope]').forEach(b=>b.setAttribute('aria-pressed',b.classList.contains('active')));
+$$('[data-topic]').forEach(x=>x.classList.toggle('active',x.dataset.topic===topic));updateBases();updateFilters();updateSetup();updateStats();setMap();$$('[data-mode],[data-scope],[data-topic]').forEach(b=>b.setAttribute('aria-pressed',b.classList.contains('active')));
+// Offline mode (sw.js): save the app on this device and, once it is ready, the detail tiles.
+function offlineStatus(text){$('#offline-status').textContent=text;$('#offline-detail').textContent=text?`Estado: ${text.toLowerCase()}.`:'';}
+if('serviceWorker' in navigator&&location.protocol!=='file:'){
+ navigator.serviceWorker.addEventListener('message',e=>{if(e.data?.type!=='offline')return;const {done,total}=e.data;offlineStatus(done>=total?'Disponible sin conexión':`Guardando mapas para usar sin conexión · ${Math.round(done/total*100)} %`);});
+ navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(()=>navigator.serviceWorker.ready).then(r=>{if(navigator.onLine)r.active?.postMessage('fill-tiles');else offlineStatus('Sin conexión · usando la copia guardada');}).catch(()=>{});
+}
 // Touch screens: the zoom hint mentions pinching instead of the wheel.
 if(matchMedia('(pointer: coarse)').matches&&$('#map-help'))$('#map-help').textContent='Pellizca o usa +/− para ampliar · Arrastra para moverte';

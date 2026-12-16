@@ -1,7 +1,7 @@
 export const normalize = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9\s]/g,' ').replace(/\s+/g,' ').trim();
 export function distance(a,b){const d=Array.from({length:a.length+1},(_,i)=>[i]);for(let j=1;j<=b.length;j++)d[0][j]=j;for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]!==b[j-1]));return d[a.length][b.length];}
 // Words that name the kind of landform, not the place: never enough to identify it.
-export const GENERIC=new Set('gran grande grandes cordillera cordilleras monte montes montana montanas sierra sierras meseta mesetas cuenca cuencas cabo cabos golfo golfos peninsula peninsulas macizo macizos escudo mar mares lago llanura llanuras desierto desiertos valle pico picos sistema sistemas de del la los las el'.split(' '));
+export const GENERIC=new Set('gran grande grandes cordillera cordilleras monte montes montana montanas sierra sierras meseta mesetas cuenca cuencas cabo cabos punta golfo golfos bahia peninsula peninsulas macizo macizos escudo mar mares oceano oceanos lago lagos rio rios llanura llanuras desierto desiertos valle pico picos sistema sistemas de del la los las el'.split(' '));
 // Hint: generic words in full, the identifying words as initial + one dot per letter.
 export function hintPattern(name){const words=name.split(' ');if(words.every(w=>GENERIC.has(normalize(w))))return name[0]+'·'.repeat(name.length-1);return words.map(w=>GENERIC.has(normalize(w))?w:w[0]+'·'.repeat(w.length-1)).join(' ');}
 export function checkAnswer(value,item,pool){
@@ -42,15 +42,15 @@ export function geometry(item,base){
  const scope=item.scope,center=mapPosition(item,base);
  const proj=([lon,lat])=>scope==='iberia'&&base==='original'?originalIberia(lon,lat):project(lon,lat,scope,base);
  const a=proj([item.lon,item.lat]),b=proj([item.lon,item.lat+item.radius]);
- return {center,polygons:item.polygons?.map(r=>r.map(proj)),points:item.path?.map(proj),radius:Math.hypot(b[0]-a[0],b[1]-a[1]),min:scope==='world'?5:10};
+ return {center,polygons:item.polygons?.map(r=>r.map(proj)),paths:item.paths?.map(l=>l.map(proj)),radius:Math.hypot(b[0]-a[0],b[1]-a[1]),min:scope==='world'?5:10};
 }
 export function segmentDistance(p,a,b){const dx=b[0]-a[0],dy=b[1]-a[1],t=Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/(dx*dx+dy*dy||1)));return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dy);}
 export function insidePolygon(p,vertices){let inside=false;for(let i=0,j=vertices.length-1;i<vertices.length;j=i++){const a=vertices[i],b=vertices[j];if(segmentDistance(p,a,b)<.001)return true;if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])inside=!inside;}return inside;}
 export function hit(item,base,p,minRadius=0){
  const g=geometry(item,base);
  if(g.polygons?.some(poly=>insidePolygon(p,poly)||poly.some((a,i)=>segmentDistance(p,a,poly[(i+1)%poly.length])<=minRadius)))return true;
- if(g.points&&Math.min(...g.points.slice(1).map((b,i)=>segmentDistance(p,g.points[i],b)))<=Math.max(g.radius,minRadius))return true;
- const r=g.polygons||g.points?Math.max(g.min,minRadius):Math.max(g.radius,minRadius);
+ if(g.paths?.some(l=>l.some((b,i)=>i&&segmentDistance(p,l[i-1],b)<=Math.max(g.radius,minRadius))))return true;
+ const r=g.polygons||g.paths?Math.max(g.min,minRadius):Math.max(g.radius,minRadius);
  return Math.hypot(p[0]-g.center[0],p[1]-g.center[1])<=r;
 }
 
@@ -78,8 +78,8 @@ export function featureType(item){
  if(item.name==='Rift Valley')return 'valle';
  if(item.name==='Tierra de Fuego')return 'archipiélago';
  if(item.name==='Picos de Europa')return 'macizo';
- for(const type of ['sierra','sistema','macizo'])if(item.name.toLowerCase().startsWith(type+' '))return type;
- const types={'Cordilleras':'cordillera','Picos':'pico','Mesetas':'meseta','Mares':'mar','Cabos':'cabo','Desiertos':'desierto','Golfos':'golfo'};
+ for(const type of ['sierra','sistema','macizo','bahía','punta'])if(item.name.toLowerCase().startsWith(type+' '))return type;
+ const types={'Cordilleras':'cordillera','Picos':'pico','Mesetas':'meseta','Mares':'mar','Cabos':'cabo','Desiertos':'desierto','Golfos':'golfo','Ríos':'río','Lagos':'lago','Océanos':'océano'};
  if(item.category==='Llanuras y cuencas')return /cuenca/i.test(item.name)?'cuenca':'llanura';
  if(item.category==='Penínsulas e islas')return /pen[ií]nsula/i.test(item.name)?'península':'isla';
  return types[item.category]||'accidente geográfico';
@@ -108,8 +108,8 @@ export function closestZonePoint(item,base,p){
  const g=geometry(item,base),cands=[];
  const toward=(c,r)=>{const d=Math.hypot(p[0]-c[0],p[1]-c[1])||1;return [c[0]+(p[0]-c[0])*Math.min(1,r/d),c[1]+(p[1]-c[1])*Math.min(1,r/d)];};
  for(const poly of g.polygons||[])poly.forEach((a,i)=>cands.push(closestOnSegment(p,a,poly[(i+1)%poly.length])));
- if(g.points)g.points.slice(1).forEach((b,i)=>cands.push(toward(closestOnSegment(p,g.points[i],b),g.radius)));
- cands.push(toward(g.center,g.polygons||g.points?g.min:g.radius));
+ for(const l of g.paths||[])l.forEach((b,i)=>{if(i)cands.push(toward(closestOnSegment(p,l[i-1],b),g.radius));});
+ cands.push(toward(g.center,g.polygons||g.paths?g.min:g.radius));
  return cands.sort((a,b)=>Math.hypot(a[0]-p[0],a[1]-p[1])-Math.hypot(b[0]-p[0],b[1]-p[1]))[0];
 }
 export function missKm(item,base,p){const q=closestZonePoint(item,base,p),guess=[item.lon,item.lat];return km(toLonLat(p,item.scope,base,guess),toLonLat(q,item.scope,base,guess));}

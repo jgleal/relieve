@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {ITEMS} from '../data.js';
+import {ITEMS as ALL} from '../data.js';
 import {checkAnswer,geometry,hit,shuffle} from '../core.js';
+// The relief syllabus; the waters syllabus has its own tests at the end.
+const ITEMS=ALL.filter(i=>i.topic==='relieve');
 const ib=ITEMS.filter(i=>i.scope==='iberia'),world=ITEMS.filter(i=>i.scope==='world');
 const named=(name,pool=ib)=>pool.find(i=>i.name===name);
 test('complete syllabus with unique IDs and no duplicated Nao',()=>{assert.equal(world.length,52);assert.equal(ib.length,23);assert.equal(new Set(ITEMS.map(i=>i.id)).size,75);assert.equal(ib.filter(i=>i.name==='Cabo de la Nao').length,1);});
@@ -74,13 +76,56 @@ test('hints keep the landform words and mask only what identifies the place',asy
 
 test('places.js is generated from the names in lugares.json, with unique ids and a Wikidata identity',async()=>{const {readFileSync}=await import('node:fs');
  const lugares=JSON.parse(readFileSync(new URL('../lugares.json',import.meta.url),'utf8'));
- const expected=[];for(const [sk,scope] of [['mundo','world'],['peninsula','iberia']])for(const [group,names] of Object.entries(lugares[sk]))for(const e of names)expected.push({scope,group,name:typeof e==='string'?e:e.nombre});
- assert.deepEqual(ITEMS.map(({scope,group,name})=>({scope,group,name})),expected);
- assert.equal(new Set(ITEMS.map(i=>i.id)).size,ITEMS.length);
- for(const i of ITEMS)assert.match(i.wikidata,/^Q\d+$/,i.name);
+ const expected=[];for(const topic of ['relieve','aguas'])for(const [sk,scope] of [['mundo','world'],['peninsula','iberia']])for(const [group,names] of Object.entries(lugares[topic][sk]))for(const e of names)expected.push({topic,scope,group,name:typeof e==='string'?e:e.nombre});
+ assert.deepEqual(ALL.map(({topic,scope,group,name})=>({topic,scope,group,name})),expected);
+ assert.equal(new Set(ALL.map(i=>i.id)).size,ALL.length);
+ for(const i of ALL)assert.match(i.wikidata,/^Q\d+$/,i.name);
  // ids depend on saved progress: the original syllabus keeps w0..w51 and i0..i21 in list order,
  // and later additions take the next free number wherever they sit in the list.
  const added={'Cabo de Palos':'i22'};
  assert.deepEqual(ITEMS.filter(i=>!added[i.name]).map(i=>i.id),[...Array(52).keys()].map(k=>'w'+k).concat([...Array(22).keys()].map(k=>'i'+k)));
  for(const [name,id] of Object.entries(added))assert.equal(ITEMS.find(i=>i.name===name).id,id);
+});
+
+// ---------------------------------------------------------------- waters syllabus
+const aw=ALL.filter(i=>i.topic==='aguas'&&i.scope==='world'),ai=ALL.filter(i=>i.topic==='aguas'&&i.scope==='iberia');
+test('waters syllabus: oceans, seas, lakes and rivers of the world, Iberian rivers by watershed',()=>{
+ assert.equal(aw.length,56);assert.equal(ai.length,25);
+ const n=c=>aw.filter(i=>i.category===c).length;assert.deepEqual([n('Océanos'),n('Mares'),n('Golfos'),n('Lagos'),n('Ríos')],[5,14,4,6,27]);
+ assert.deepEqual([...new Set(ai.map(i=>i.group))],['Vertiente cantábrica','Vertiente atlántica','Vertiente mediterránea']);
+ assert.equal(ai.filter(i=>i.category==='Ríos').length,24);
+ for(const i of [...aw,...ai])assert.match(i.id,/^h[wi]\d+$/,i.name);
+});
+test('waters: every name is accepted in its own pool, generic words are not, and syllabi do not mix',()=>{
+ for(const pool of [aw,ai])for(const i of pool){assert.equal(checkAnswer(i.name,i,pool).ok,true,i.name);for(const w of ['rio','oceano','mar','lago','golfo','bahia','punta'])assert.equal(checkAnswer(w,i,pool).ok,false,`${w}: ${i.name}`);}
+ const r=(n,p=ai)=>p.find(i=>i.name===n);
+ assert.equal(checkAnswer('nilo',r('Río Nilo',aw),aw).kind,'short');assert.equal(checkAnswer('Guadalquivi',r('Río Guadalquivir'),ai).kind,'typo');
+ assert.equal(checkAnswer('artico',r('Océano Glacial Ártico',aw),aw).ok,true);assert.equal(checkAnswer('Mississippi',r('Río Misisipi',aw),aw).ok,true);
+ assert.equal(checkAnswer('odiel',r('Río Tinto'),ai).ok,false);assert.equal(checkAnswer('caspio',r('Mar Caspio',aw),aw).ok,true);
+});
+test('waters: rivers are lines, Localiza accepts their whole course and rejects the neighbours',async()=>{const {project,featureType,hintPattern}=await import('../core.js');
+ for(const i of [...aw,...ai].filter(i=>i.category==='Ríos')){assert.ok(i.paths?.length&&!i.polygons,i.name);for(const base of ['natural','terrain','mudo']){const g=geometry(i,base);assert.equal(hit(i,base,g.center),true,`${i.name} ${base}`);for(const l of g.paths)for(const p of [l[0],l[l.length-1]])assert.equal(hit(i,base,p),true,`${i.name} ${base} extremo`);}assert.equal(featureType(i),'río');assert.match(hintPattern(i.name),/^Río [^·]·+/);}
+ const at=(n,lon,lat,ok)=>{const i=ai.find(x=>x.name===n);assert.equal(hit(i,'mudo',project(lon,lat,'iberia','mudo')),ok,`${n} ${lon},${lat}`);};
+ at('Río Tajo',-3.70,40.03,true);at('Río Tajo',-4.03,39.86,true);at('Río Tajo',-3.70,41.6,false);at('Río Ebro',-0.88,41.66,true);at('Río Guadalquivir',-5.99,37.39,true);at('Río Guadalquivir',-3.6,37.18,false);at('Río Duero',-5.75,41.5,true);at('Río Odiel',-6.59,37.44,false);
+ const w=(n,lon,lat,ok)=>{const i=aw.find(x=>x.name===n);for(const b of ['natural','original'])assert.equal(hit(i,b,project(lon,lat,'world',b)),ok,`${n} ${b}`);};
+ w('Río Nilo',31.2,30.0,true);w('Río Nilo',32.5,15.6,true);w('Río Nilo',38,15,false);w('Río Danubio',19.05,47.5,true);w('Río Amazonas',-60,-3.2,true);w('Río Amazonas',-60,-12,false);
+});
+test('waters: seas, oceans and lakes are zones with their reference point inside and on screen',async()=>{const {insidePolygon,featureType,WORLD_H,project}=await import('../core.js');
+ for(const i of aw.filter(i=>!i.paths)){for(const base of ['natural','original']){const g=geometry(i,base);assert.ok(g.polygons.some(r=>insidePolygon(g.center,r)),`${i.name} ${base}`);const h=base==='original'?855:WORLD_H;assert.ok(g.center[0]>0&&g.center[0]<1200&&g.center[1]>0&&g.center[1]<h,`${i.name} ${base} fuera del mapa`);}}
+ const t=n=>featureType(aw.find(i=>i.name===n));assert.equal(t('Océano Índico'),'océano');assert.equal(t('Lago Chad'),'lago');assert.equal(t('Bahía de Hudson'),'bahía');assert.equal(t('Golfo Pérsico'),'golfo');assert.equal(featureType(ai.find(i=>i.category==='Cabos')),'punta');
+ const pt=(n,lon,lat,ok)=>{const i=aw.find(x=>x.name===n);assert.equal(hit(i,'natural',project(lon,lat,'world','natural')),ok,`${n} ${lon},${lat}`);};
+ pt('Mar Mediterráneo',5,38,true);pt('Mar Mediterráneo',15,43,false);pt('Mar Adriático',15,43,true);pt('Océano Atlántico',-75,15,false);pt('Mar Caribe',-75,15,true);pt('Lago Victoria',33,-1,true);pt('Océano Pacífico',-140,0,true);pt('Océano Pacífico',170,0,true);
+});
+test('waters: anchors stay separated on the blank Iberian map',async()=>{const {layoutAnchors,closestAnchor}=await import('../core.js');
+ for(const scale of [.5,1,3]){const a=layoutAnchors(ai,'mudo',[1000,885],scale);for(const x of a)assert.equal(closestAnchor(a,x.pos,scale).item.id,x.item.id);}
+});
+
+test('offline mode: the service worker version matches the page and every saved file exists',async()=>{const {readFileSync,existsSync}=await import('node:fs');
+ const read=f=>readFileSync(new URL('../'+f,import.meta.url),'utf8'),sw=read('sw.js'),html=read('index.html');
+ const version=sw.match(/const VERSION='(\w+)'/)[1];assert.equal(html.match(/app\.js\?v=(\w+)/)[1],version);
+ // Evaluate the file lists of sw.js without running it as a worker.
+ const lists=new Function('self',sw.split('const url=')[0].replace(/^\/\/.*$/gm,'')+';return [SHELL_FILES,TILE_FILES];')({registration:{scope:''}});
+ for(const f of lists.flat().map(f=>f.split('?')[0]).filter(f=>f!=='./'))assert.ok(existsSync(new URL('../'+f,import.meta.url)),f);
+ assert.equal(lists[1].length,112);
+ const manifest=JSON.parse(read('manifest.webmanifest'));for(const i of manifest.icons)assert.ok(existsSync(new URL('../'+i.src,import.meta.url)),i.src);
 });
